@@ -10,3 +10,7 @@
 # the bot; about 13% more cost per review, and more findings posted per pull request
 # (gke-labs/kube-agents-bot#78).
 playbook: .agents/skills/review-adversarial/SKILL.md
+
+# TEMPORARY, staging trial of gke-labs/kube-agents-bot#331 on 2026-11-30.
+# Removed by resetting this branch to 8a84cf85e3ff053c99596e9122b2642a8f91e2bc when the trial ends.
+approve: on
