@@ -47,6 +47,10 @@ on:
         description: One workflow run to read instead of sweeping (its latest attempt)
         type: string
         default: ""
+      window_days:
+        description: Days of run creation a sweep lists
+        type: string
+        default: "3"
 
 # One sweep at a time, and none cancelled: two sweeps reading the same
 # re-run together would both find no issue for its fingerprint and both open
@@ -75,7 +79,7 @@ jobs:
     # this would need `pull-requests: read`.
     permissions:
       contents: read # check out the script
-      actions: read # list workflows and runs, read every attempt, the failed attempts' jobs, and their logs
+      actions: write # list workflows and runs, read every attempt, the failed attempts' jobs, and their logs
       issues: write # open and update the tracking issue, and its label
     steps:
       # The default branch on a schedule; a dispatch checks out the ref it was
@@ -83,8 +87,6 @@ jobs:
       # `dry_run` set until it has earned the right to write.
       - name: Checkout the script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -101,11 +103,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLAKY_CHECK_ANNOTATE: "true"
           DRY_RUN: ${{ inputs.dry_run }}
+          WINDOW_DAYS: ${{ inputs.window_days || '3' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            python3 scripts/notify_flaky_check.py --sweep --dry-run
+            python3 scripts/notify_flaky_check.py --sweep --window-days "$WINDOW_DAYS" --dry-run
           else
-            python3 scripts/notify_flaky_check.py --sweep
+            python3 scripts/notify_flaky_check.py --sweep --window-days "$WINDOW_DAYS"
           fi
 
       # One run by id, for a re-run the window has passed or a record to

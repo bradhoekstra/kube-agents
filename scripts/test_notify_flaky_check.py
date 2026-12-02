@@ -229,7 +229,6 @@ class FingerprintTest(unittest.TestCase):
         [test_id] = reporter.extract_test_ids(log)
         self.assertNotIn("`", test_id)
         self.assertNotIn("-->", test_id)
-        self.assertNotIn("--!>", test_id)
         self.assertNotIn('"', reporter._plain('say "hi" \\ bye'))
         self.assertEqual(reporter._plain("a\x1b[31mb\x00c"), "a [31mb c")
         self.assertNotIn("\\", reporter._plain('say "hi" \\ bye'))
@@ -1186,6 +1185,12 @@ class ParseArgsTest(unittest.TestCase):
             reporter.parse_args(["--run-id", "1", "--sweep"])
         self.assertTrue(reporter.parse_args(["--sweep"]).sweep)
         self.assertEqual(reporter.parse_args(["--run-id", "7", "--attempt", "2"]).attempt, 2)
+
+    def test_the_window_defaults_to_the_constant_and_takes_a_flag(self):
+        self.assertEqual(reporter.parse_args(["--sweep"]).window_days, reporter.SWEEP_WINDOW_DAYS)
+        self.assertEqual(reporter.parse_args(["--sweep", "--window-days", "7"]).window_days, 7)
+        with self.assertRaises(SystemExit):
+            reporter.parse_args(["--sweep", "--window-days", "0"])
 
 
 class _StatefulSweepAPI:

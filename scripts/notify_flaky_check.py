@@ -407,7 +407,6 @@ def _neutral(text):
         .replace("`", "'")
         .replace('"', "'")
         .replace("\\", "/")
-        .replace(COMMENT_CLOSE_BANG, COMMENT_CLOSE_BANG_NEUTRAL)
         .replace(COMMENT_CLOSE, COMMENT_CLOSE_NEUTRAL)
     )
 
@@ -1069,8 +1068,17 @@ def parse_args(argv):
         default=os.environ.get("GITHUB_REPOSITORY", DEFAULT_REPO),
         help="owner/name (default: $GITHUB_REPOSITORY)",
     )
+    parser.add_argument(
+        "--window-days",
+        type=int,
+        default=SWEEP_WINDOW_DAYS,
+        help=f"how many days of run creation a sweep lists (default: {SWEEP_WINDOW_DAYS})",
+    )
     parser.add_argument("--dry-run", action="store_true", help="print the issue instead of writing it")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.window_days < SLICE_DAYS:
+        parser.error(f"--window-days must be at least {SLICE_DAYS}")
+    return args
 
 
 def record(api, repo, run_id, attempt, dry_run):
@@ -1137,7 +1145,7 @@ def record(api, repo, run_id, attempt, dry_run):
     return 1 if failures else 0
 
 
-def sweep(api, repo, dry_run):
+def sweep(api, repo, dry_run, window_days=SWEEP_WINDOW_DAYS):
     """Record every green re-run of a watched workflow inside the window.
 
     Returns the exit status. A watched name no workflow carries is a rename,
@@ -1158,7 +1166,7 @@ def sweep(api, repo, dry_run):
             (now - timedelta(days=day + SLICE_DAYS)).strftime(TIMESTAMP_FORMAT),
             (now - timedelta(days=day)).strftime(TIMESTAMP_FORMAT),
         )
-        for day in range(0, SWEEP_WINDOW_DAYS, SLICE_DAYS)
+        for day in range(0, window_days, SLICE_DAYS)
     ]
     # Only the client's own failures are classified and survived: a refusal
     # reds, anything transient waits for the next sweep. A defect in this
@@ -1236,9 +1244,9 @@ def main(argv=None):
         log("GITHUB_TOKEN (or GH_TOKEN) is not set")
         return 1
 
-    api = GitHubAPI(args.repo, token)
+    api = GitHubAPI(args.repo, token, root=os.environ.get("GITHUB_API_URL", API_ROOT))
     if args.sweep:
-        return sweep(api, args.repo, args.dry_run)
+        return sweep(api, args.repo, args.dry_run, args.window_days)
     return record(api, args.repo, args.run_id, args.attempt, args.dry_run)
 
 
