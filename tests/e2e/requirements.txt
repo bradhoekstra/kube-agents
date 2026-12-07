@@ -3,3 +3,4 @@ google-api-python-client>=2.202.0
 google-auth>=2.63.1
 google-auth-httplib2>=0.4.4
 pyyaml>=6.0.4
+tenacity==8.2.0
